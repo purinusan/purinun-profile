@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="プリーヌくんプロフィールの開発者向け管理画面です。"
+    />
+    <title>Developer Console | PRINUN</title>
+    <link rel="stylesheet" href="main.css?v=15" />
+    <link rel="stylesheet" href="admin.css?v=2" />
+  </head>
+  <body class="admin-page">
+    <div class="noise" aria-hidden="true"></div>
+    <header class="admin-topbar">
+      <a href="index.html" class="admin-back-link">← プロフィールへ戻る</a>
+      <span>INVITE ONLY / DEVELOPER AREA</span>
+    </header>
+
+    <main class="admin-shell">
+      <section class="admin-intro" aria-labelledby="admin-title">
+        <p class="admin-kicker">PRIVATE CONTROL ROOM</p>
+        <h1 class="admin-title" id="admin-title">開発者ダッシュボード</h1>
+        <p>
+          プロフィール表示の管理、ゲストブックの整理、開発メモをここで扱えます。
+        </p>
+      </section>
+
+      <section class="admin-login admin-panel" id="admin-login" aria-labelledby="login-title">
+        <p class="admin-panel-kicker">INVITED DEVELOPERS ONLY</p>
+        <h2 id="login-title">開発者ログイン</h2>
+        <p>
+          Supabase Authで招待された開発者だけが使えます。メールに届く一度限りのリンクでログインします。
+        </p>
+        <form id="admin-login-form" class="admin-form">
+          <label for="admin-email">招待されたメールアドレス</label>
+          <input
+            id="admin-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+            disabled
+          />
+          <button class="admin-button" id="admin-login-submit" type="submit" disabled>
+            ログインリンクを送る
+          </button>
+        </form>
+        <p class="admin-status" id="admin-auth-status" role="status" aria-live="polite">
+          SupabaseのURLとPublishable Keyを設定してください。
+        </p>
+      </section>
+
+      <section class="admin-denied admin-panel" id="admin-denied" role="alert" hidden>
+        <h2>開発者アクセスがありません</h2>
+        <p>
+          ログインはできましたが、このアカウントは許可リストに登録されていません。管理者に確認してください。
+        </p>
+      </section>
+
+      <div class="admin-dashboard" id="admin-dashboard" hidden>
+        <section class="admin-account-bar admin-panel" aria-label="ログイン状態">
+          <div class="admin-account-copy">
+            <span class="admin-panel-kicker">APPROVED DEVELOPER</span>
+            <strong id="admin-account-email">確認中…</strong>
+            <small id="admin-account-id"></small>
+          </div>
+          <div class="admin-account-actions">
+            <span class="admin-auth-badge" id="admin-auth-badge">認証済み</span>
+            <button class="admin-button admin-button-secondary" id="admin-refresh" type="button">
+              データを再読み込み
+            </button>
+            <button class="admin-button admin-button-danger" id="admin-signout" type="button">
+              ログアウト
+            </button>
+          </div>
+        </section>
+
+        <section class="admin-overview" aria-label="管理状況">
+          <article class="admin-stat-card">
+            <span>公開ステータス</span>
+            <strong id="admin-stat-status">—</strong>
+          </article>
+          <article class="admin-stat-card">
+            <span>ゲストブック投稿</span>
+            <strong id="admin-stat-messages">—</strong>
+          </article>
+          <article class="admin-stat-card">
+            <span>非公開メモ</span>
+            <strong id="admin-stat-notes">—</strong>
+          </article>
+          <article class="admin-stat-card">
+            <span>ログイン有効期限</span>
+            <strong id="admin-stat-session">—</strong>
+          </article>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="settings-title">
+          <div class="admin-panel-heading">
+            <div>
+              <p class="admin-panel-kicker">PUBLIC PROFILE</p>
+              <h2 id="settings-title">プロフィール表示を編集</h2>
+            </div>
+            <span class="admin-public-badge">公開される内容</span>
+          </div>
+          <form id="admin-settings-form" class="admin-form admin-settings-form">
+            <label for="admin-profile-status">現在の状態</label>
+            <select id="admin-profile-status" name="status" disabled>
+              <option value="online">オンライン / 仲間募集中</option>
+              <option value="gaming">プレイ中 / いっしょに遊ぼう</option>
+              <option value="away">離席中 / またあとで</option>
+            </select>
+
+            <label for="admin-daily-message">今日のひとこと（空欄なら日替わり文）</label>
+            <textarea
+              id="admin-daily-message"
+              name="dailyMessage"
+              maxlength="160"
+              rows="2"
+              disabled
+            ></textarea>
+
+            <label for="admin-party-headline">ゲーム募集の見出し</label>
+            <input id="admin-party-headline" name="partyHeadline" maxlength="60" required disabled />
+
+            <label for="admin-party-message">ゲーム募集の説明</label>
+            <textarea
+              id="admin-party-message"
+              name="partyMessage"
+              maxlength="200"
+              rows="2"
+              required
+              disabled
+            ></textarea>
+
+            <label for="admin-party-games">ゲーム一覧（1行に1つ、最大20件）</label>
+            <textarea
+              id="admin-party-games"
+              name="partyGames"
+              maxlength="600"
+              rows="5"
+              required
+              disabled
+            ></textarea>
+            <button class="admin-button" id="admin-settings-submit" type="submit" disabled>
+              公開プロフィールを保存
+            </button>
+            <p class="admin-status" id="admin-settings-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="moderation-title">
+          <div class="admin-panel-heading">
+            <div>
+              <p class="admin-panel-kicker">PUBLIC GUESTBOOK</p>
+              <h2 id="moderation-title">投稿の確認・削除</h2>
+            </div>
+            <button class="admin-button admin-button-secondary" id="admin-guestbook-refresh" type="button">
+              投稿を更新
+            </button>
+          </div>
+          <p class="admin-status" id="admin-guestbook-status" role="status" aria-live="polite"></p>
+          <ol class="admin-entry-list" id="admin-guestbook-list"></ol>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="notes-title">
+          <div class="admin-panel-heading">
+            <div>
+              <p class="admin-panel-kicker">PRIVATE / DEVELOPER ONLY</p>
+              <h2 id="notes-title">非公開メモ・チェックリスト</h2>
+            </div>
+            <span class="admin-private-badge">許可された開発者のみ</span>
+          </div>
+          <form id="admin-note-form" class="admin-form">
+            <label for="admin-note-title">タイトル</label>
+            <input id="admin-note-title" name="title" maxlength="80" required disabled />
+            <label for="admin-note-body">メモ（任意）</label>
+            <textarea id="admin-note-body" name="body" maxlength="2000" rows="3" disabled></textarea>
+            <button class="admin-button" id="admin-note-submit" type="submit" disabled>
+              非公開メモを追加
+            </button>
+          </form>
+          <p class="admin-status" id="admin-notes-status" role="status" aria-live="polite"></p>
+          <ul class="admin-note-list" id="admin-note-list"></ul>
+          <p class="admin-security-note">
+            パスワード・API Secretなどの認証情報はここに保存しないでください。これらはサーバー側のSecretとして管理します。
+          </p>
+        </section>
+
+        <section class="admin-security-panel" aria-labelledby="security-title">
+          <p class="admin-panel-kicker">ACCESS CONTROL</p>
+          <h2 id="security-title">アクセス保護の状態</h2>
+          <ul>
+            <li>許可ユーザーIDをDB側のRLSで検証</li>
+            <li>公開ページから非公開メモを取得しない</li>
+            <li>管理画面はログアウト後にデータを読み込まない</li>
+          </ul>
+          <p>
+            管理画面のURLは秘密ではありません。保護の本体はSupabase AuthとDBポリシーです。
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0"></script>
+    <script src="admin.js?v=2"></script>
+  </body>
+</html>
