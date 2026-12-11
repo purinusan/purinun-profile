@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="プリーヌくんのプロフィールページ。好きなものや遊んでいるゲーム、SNSリンク、メッセージボードを紹介しています。"
+      content="プリーヌくんのプロフィール。ゲーム仲間とつながる公開コミュニティ、SNSリンク、メッセージボードを紹介しています。"
     />
     <title>プリーヌくん | PROFILE</title>
-    <link rel="stylesheet" href="main.css?v=21" />
+    <link rel="stylesheet" href="main.css?v=27" />
   </head>
   <body>
     <div class="noise" aria-hidden="true"></div>
@@ -22,6 +22,7 @@
         <a href="#about">ABOUT</a>
         <a href="#likes">LIKES</a>
         <a href="#games">GAMES</a>
+        <a href="#community">COMMUNITY</a>
         <a href="#links">LINKS</a>
         <a href="#guestbook">GUESTBOOK</a>
       </nav>
@@ -296,54 +297,252 @@
           </article>
         </div>
         <aside class="party-invite" aria-labelledby="party-invite-title">
+          <div class="party-invite-orbit" aria-hidden="true"></div>
           <div class="party-invite-copy">
-            <span class="party-invite-kicker">PARTY OPEN / JOIN US</span>
-            <h3 id="party-invite-title">いっしょに遊ぼう！</h3>
+            <div class="party-invite-kicker">
+              <span class="party-status-indicator" aria-hidden="true"></span>
+              <span>ONLINE PARTY LOBBY</span>
+              <span class="party-kicker-open">OPEN</span>
+            </div>
+            <h3 id="party-invite-title">いっしょに遊べる人、募集中！</h3>
             <p id="party-invite-description">遊びたいゲームを選んで、SNSから気軽に声をかけてね。</p>
+            <div class="party-invite-welcome">
+              <span aria-hidden="true">✦</span>
+              初めましてでも大歓迎！
+            </div>
           </div>
           <div class="party-invite-action">
-            <label for="party-game">遊びたいゲーム</label>
-            <select id="party-game">
-              <option value="">ゲームを選んでね</option>
-              <option>Fortnite</option>
-              <option>VRChat</option>
-              <option>Minecraft</option>
-              <option>Roblox</option>
-              <option>Apex Legends</option>
-              <option>Grand Theft Auto</option>
-              <option>その他</option>
-            </select>
-            <output id="party-invite-message" aria-live="polite">
-              選ぶと誘い文がここに出るよ！
-            </output>
-            <a class="party-invite-link" href="#links">SNSを見て誘う <span aria-hidden="true">→</span></a>
+            <div class="party-invite-step">
+              <span>01</span>
+              <span>PICK YOUR GAME</span>
+            </div>
+            <label for="party-game">今日いっしょに遊びたいゲーム</label>
+            <div class="party-game-select">
+              <select id="party-game">
+                <option value="">ゲームを選んでね</option>
+                <option>Fortnite</option>
+                <option>VRChat</option>
+                <option>Minecraft</option>
+                <option>Roblox</option>
+                <option>Apex Legends</option>
+                <option>Grand Theft Auto</option>
+                <option>その他</option>
+              </select>
+              <span aria-hidden="true">⌄</span>
+            </div>
+            <div class="party-invite-message">
+              <span class="party-invite-message-label">INVITE MESSAGE</span>
+              <output id="party-invite-message" aria-live="polite">
+                選ぶと誘い文がここに出るよ！
+              </output>
+            </div>
+            <div class="party-invite-step party-invite-step-next">
+              <span>02</span>
+              <span>SNSから声をかけよう</span>
+            </div>
+            <a class="party-invite-link" href="#links">
+              <span class="party-invite-link-copy">
+                <strong>SNSを見て誘う</strong>
+                <small>プロフィールのSNSリンクへ</small>
+              </span>
+              <span class="party-invite-link-arrow" aria-hidden="true">↗</span>
+            </a>
           </div>
         </aside>
       </section>
 
+      <section class="social-community section" id="community" aria-labelledby="community-title">
+        <div class="section-heading">
+          <p>04 / COMMUNITY</p>
+          <h2 id="community-title">みんなの広場</h2>
+        </div>
+        <div class="social-community-intro">
+          <div>
+            <span class="social-community-live"><i aria-hidden="true"></i> OPEN COMMUNITY</span>
+            <p>ゲームのことも、今日のことも。みんなの投稿をシェアしよう。</p>
+          </div>
+          <span class="social-community-public-note">投稿・写真・コメントは公開されます</span>
+        </div>
+
+        <div class="social-community-layout">
+          <div class="social-community-feed-column">
+            <form class="social-post-composer" id="community-post-form" hidden>
+              <div class="social-post-composer-heading">
+                <span class="social-community-avatar" id="community-composer-avatar" aria-hidden="true">?</span>
+                <div>
+                  <strong id="community-composer-name">コミュニティメンバー</strong>
+                  <small>いま何してる？</small>
+                </div>
+              </div>
+              <label class="visually-hidden" for="community-post-body">投稿本文</label>
+              <textarea
+                id="community-post-body"
+                name="body"
+                maxlength="500"
+                rows="4"
+                placeholder="ゲームのことや、今日のひとことを書いてみよう…"
+              ></textarea>
+              <div class="social-post-preview" id="community-image-preview" hidden></div>
+              <div class="social-post-composer-footer">
+                <label class="social-image-picker" for="community-post-images">
+                  <span aria-hidden="true">▧</span>
+                  写真を添付 <small id="community-image-count">最大4枚</small>
+                </label>
+                <input
+                  id="community-post-images"
+                  name="images"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  hidden
+                />
+                <button class="social-image-clear" id="community-image-clear" type="button" hidden>
+                  選択を解除
+                </button>
+                <button class="social-post-submit" id="community-post-submit" type="submit">
+                  投稿する <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+              <p class="social-community-status" id="community-post-status" role="status" aria-live="polite"></p>
+            </form>
+
+            <div class="social-feed-heading">
+              <div>
+                <span class="social-feed-kicker">THE COMMUNITY</span>
+                <h3>みんなの投稿</h3>
+              </div>
+              <span class="social-feed-sort">新着順 <span aria-hidden="true">↓</span></span>
+            </div>
+            <ol class="social-post-list" id="community-post-list" aria-live="polite">
+              <li class="social-feed-status">コミュニティを読み込み中…</li>
+            </ol>
+            <button class="social-load-more" id="community-load-more" type="button" hidden>
+              もっと投稿を見る
+            </button>
+            <p class="social-community-status" id="community-feed-status" role="status" aria-live="polite"></p>
+          </div>
+
+          <aside class="social-community-sidebar">
+            <section class="social-community-card social-auth-card" id="community-auth-card" aria-labelledby="community-auth-title">
+              <span class="social-card-kicker">JOIN THE COMMUNITY</span>
+              <h3 id="community-auth-title">参加して投稿しよう</h3>
+              <p class="social-auth-copy">ログインすると、写真付き投稿・いいね・コメントが使えるよ。</p>
+              <form class="social-auth-form" id="community-email-form">
+                <label for="community-email">メールアドレス</label>
+                <input
+                  id="community-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  maxlength="254"
+                  placeholder="you@example.com"
+                  required
+                  disabled
+                />
+                <button class="social-email-login" id="community-email-submit" type="submit" disabled>
+                  メールでログインリンクを受け取る
+                </button>
+              </form>
+              <p class="social-auth-privacy">
+                パスワード不要。メールに届く一回限りのリンクでログインします。メールアドレスは公開されません。
+              </p>
+              <div class="social-auth-divider"><span>または</span></div>
+              <button class="social-discord-login" id="community-discord-login" type="button" disabled>
+                <span class="social-discord-mark" aria-hidden="true">D</span>
+                Discordでログイン
+              </button>
+              <p class="social-discord-warning">
+                Discordの認証画面に移動します。連携する情報を確認してね。Discordログインには運営側の追加設定が必要です。
+              </p>
+              <p class="social-auth-status" id="community-auth-status" role="status" aria-live="polite">
+                Supabaseの設定後にログインできます。
+              </p>
+            </section>
+
+            <section class="social-community-card social-profile-card" id="community-profile-card" aria-labelledby="community-profile-title" hidden>
+              <span class="social-card-kicker">YOUR COMMUNITY PROFILE</span>
+              <h3 id="community-profile-title">表示名を設定しよう</h3>
+              <div class="social-profile-summary" id="community-profile-summary" hidden>
+                <span class="social-community-avatar" id="community-profile-avatar" aria-hidden="true">?</span>
+                <div class="social-profile-name-wrap">
+                  <strong id="community-profile-name"></strong>
+                  <span class="social-owner-badge" id="community-owner-badge" hidden>
+                    <span aria-hidden="true">♛</span> オーナー
+                  </span>
+                </div>
+              </div>
+              <form class="social-profile-form" id="community-profile-form" hidden>
+                <label for="community-display-name">ニックネーム（1〜24文字）</label>
+                <input
+                  id="community-display-name"
+                  name="displayName"
+                  type="text"
+                  maxlength="24"
+                  autocomplete="nickname"
+                  required
+                />
+                <button class="social-email-login" id="community-profile-submit" type="submit">
+                  表示名を保存
+                </button>
+              </form>
+              <p class="social-auth-status" id="community-profile-status" role="status" aria-live="polite"></p>
+              <button class="social-profile-edit" id="community-profile-edit" type="button" hidden>
+                ニックネームを変更
+              </button>
+              <button class="social-signout" id="community-signout" type="button">
+                ログアウト
+              </button>
+            </section>
+
+            <section class="social-community-card social-community-guidelines" aria-labelledby="community-guidelines-title">
+              <span class="social-card-kicker">A KIND PLACE TO PLAY</span>
+              <h3 id="community-guidelines-title">安心して楽しむために</h3>
+              <ul>
+                <li>投稿・写真・コメントは誰でも見られます。</li>
+                <li>住所、電話番号、パスワードなどは載せないでね。</li>
+                <li>困った投稿はオーナーが確認・削除します。</li>
+              </ul>
+            </section>
+          </aside>
+        </div>
+      </section>
+
       <section class="ad-space section" aria-labelledby="ad-space-title">
-        <article class="ad-board">
+        <a
+          class="ad-board"
+          href="https://discord.gg/KJMM3uAW9"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Discordサーバーに参加する（新しいタブで開きます）"
+        >
           <div class="ad-board-face">
             <div class="ad-board-header">
-              <span>ADVERTISEMENT</span>
-              <span class="ad-board-status">AVAILABLE</span>
+              <span>みんなの遊び場 / DISCORD</span>
+              <span class="ad-board-status">募集中</span>
             </div>
-            <div class="ad-board-art" aria-hidden="true">
-              <span class="ad-board-ad-mark">AD</span>
-              <span class="ad-board-star ad-board-star-one">✦</span>
-              <span class="ad-board-star ad-board-star-two">✦</span>
+            <div class="ad-board-art is-discord">
+              <img
+                class="ad-board-image"
+                src="discord-server.png"
+                alt="Discordサーバー「みんなの遊び場」のロゴ"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
             <div class="ad-board-copy">
-              <p>AD SPACE / 01</p>
+              <p>GAME FRIENDS / OPEN SERVER</p>
               <h2 id="ad-space-title">
-                <span>広告掲載枠</span>
-                <strong>募集中</strong>
+                <span>ゲーム仲間、募集中！</span>
+                <strong>一緒に遊ぼう</strong>
               </h2>
-              <p>ここに他サイトの広告を掲載できます。</p>
+              <p>ゲームの話もボイスチャットも。気軽に参加してね！</p>
             </div>
+            <span class="ad-board-join-button">
+              サーバーに参加する <span aria-hidden="true">↗</span>
+            </span>
             <div class="ad-board-footer">
-              <span>YOUR AD HERE</span>
-              <span>OPEN NOW</span>
+              <span>VOICE · CHAT · GAME</span>
+              <span>COME PLAY!</span>
             </div>
           </div>
           <div class="ad-board-stand" aria-hidden="true">
@@ -351,13 +550,13 @@
             <span></span>
             <i></i>
           </div>
-        </article>
+        </a>
       </section>
 
       <section class="links section" id="links" aria-labelledby="links-title">
         <div class="links-inner">
           <div class="section-heading">
-            <p>04 / LINKS</p>
+            <p>05 / LINKS</p>
             <h2 id="links-title">どこかで会えたら（SNS）</h2>
           </div>
           <div class="link-list">
@@ -400,7 +599,7 @@
 
       <section class="guestbook section" id="guestbook" aria-labelledby="guestbook-title">
         <div class="section-heading">
-          <p>05 / GUESTBOOK</p>
+          <p>06 / GUESTBOOK</p>
           <h2 id="guestbook-title">ひとこと残してね</h2>
         </div>
         <div class="guestbook-layout">
@@ -488,6 +687,7 @@
             <a class="community-shortcut" href="#about"><span>✦</span> ABOUT</a>
             <a class="community-shortcut" href="#likes"><span>♡</span> LIKES</a>
             <a class="community-shortcut" href="#games"><span>🎮</span> GAMES</a>
+            <a class="community-shortcut" href="#community"><span>✦</span> COMMUNITY</a>
             <a class="community-shortcut" href="#links"><span>↗</span> LINKS</a>
             <a class="community-shortcut" href="#guestbook"><span>✎</span> GUESTBOOK</a>
           </div>
@@ -695,6 +895,6 @@
     <div class="secret-toast" id="secret-toast" role="status" aria-live="polite" aria-atomic="true"></div>
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0"></script>
-    <script src="script.js?v=33"></script>
+    <script src="script.js?v=34"></script>
   </body>
 </html>

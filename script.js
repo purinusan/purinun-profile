@@ -1548,6 +1548,954 @@ const loadPublicProfileSettings = async () => {
 
 void loadPublicProfileSettings();
 
+const socialCommunity = document.querySelector("#community");
+if (socialCommunity) {
+  const communityAuthCard = document.querySelector("#community-auth-card");
+  const communityEmailForm = document.querySelector("#community-email-form");
+  const communityEmail = document.querySelector("#community-email");
+  const communityEmailSubmit = document.querySelector("#community-email-submit");
+  const communityDiscordLogin = document.querySelector("#community-discord-login");
+  const communityAuthStatus = document.querySelector("#community-auth-status");
+  const communityProfileCard = document.querySelector("#community-profile-card");
+  const communityProfileSummary = document.querySelector("#community-profile-summary");
+  const communityProfileName = document.querySelector("#community-profile-name");
+  const communityProfileAvatar = document.querySelector("#community-profile-avatar");
+  const communityOwnerBadge = document.querySelector("#community-owner-badge");
+  const communityProfileForm = document.querySelector("#community-profile-form");
+  const communityDisplayName = document.querySelector("#community-display-name");
+  const communityProfileSubmit = document.querySelector("#community-profile-submit");
+  const communityProfileStatus = document.querySelector("#community-profile-status");
+  const communityProfileEdit = document.querySelector("#community-profile-edit");
+  const communitySignout = document.querySelector("#community-signout");
+  const communityPostForm = document.querySelector("#community-post-form");
+  const communityComposerAvatar = document.querySelector("#community-composer-avatar");
+  const communityComposerName = document.querySelector("#community-composer-name");
+  const communityPostBody = document.querySelector("#community-post-body");
+  const communityPostImages = document.querySelector("#community-post-images");
+  const communityImagePreview = document.querySelector("#community-image-preview");
+  const communityImageCount = document.querySelector("#community-image-count");
+  const communityImageClear = document.querySelector("#community-image-clear");
+  const communityPostSubmit = document.querySelector("#community-post-submit");
+  const communityPostStatus = document.querySelector("#community-post-status");
+  const communityPostList = document.querySelector("#community-post-list");
+  const communityLoadMore = document.querySelector("#community-load-more");
+  const communityFeedStatus = document.querySelector("#community-feed-status");
+  const communityPhotoBucket = "community-post-images";
+  const communityPageSize = 20;
+  const communityMaxImageBytes = 5 * 1024 * 1024;
+  const communityImageTypes = new Map([
+    ["image/jpeg", "jpg"],
+    ["image/png", "png"],
+    ["image/webp", "webp"],
+  ]);
+  const communityDateFormatter = new Intl.DateTimeFormat("ja-JP", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  let communityUser = null;
+  let communityProfile = null;
+  let communityAuthReady = false;
+  let communityFeedLoading = false;
+  let communityFeedReloadPending = false;
+  let communityPostOffset = 0;
+  let communityNextPostAt = 0;
+  let communityNextCommentAt = 0;
+  let communityPosts = [];
+  let communityPreviewUrls = [];
+  const communityProfilesById = new Map();
+  const communityReactionsByPost = new Map();
+  const communityCommentsByPost = new Map();
+
+  const makeCommunityElement = (tagName, className = "", text = "") => {
+    const element = document.createElement(tagName);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    return element;
+  };
+
+  const getCommunityInitial = (name) =>
+    [...String(name ?? "").trim()][0]?.toUpperCase() ?? "?";
+
+  const setCommunityStatus = (element, message) => {
+    if (element) element.textContent = message;
+  };
+
+  const setCommunityOwnerBadge = (container, isOwner) => {
+    if (!isOwner) return;
+    const badge = makeCommunityElement("span", "social-owner-badge");
+    const crown = makeCommunityElement("span", "", "♛");
+    crown.setAttribute("aria-hidden", "true");
+    badge.append(crown, document.createTextNode(" オーナー"));
+    container.appendChild(badge);
+  };
+
+  const formatCommunityDate = (value, element) => {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return;
+    element.dateTime = date.toISOString();
+    element.textContent = communityDateFormatter.format(date);
+  };
+
+  const scrollToCommunityLogin = () => {
+    communityAuthCard?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setCommunityStatus(communityAuthStatus, "投稿・いいね・コメントにはログインしてね。");
+    communityEmail?.focus({ preventScroll: true });
+  };
+
+  const createCommunityAvatar = (name, className = "social-community-avatar") => {
+    const avatar = makeCommunityElement("span", className, getCommunityInitial(name));
+    avatar.setAttribute("aria-hidden", "true");
+    return avatar;
+  };
+
+  const renderCommunityPosts = () => {
+    communityPostList.replaceChildren();
+    if (communityPosts.length === 0) {
+      communityPostList.appendChild(
+        makeCommunityElement(
+          "li",
+          "social-feed-empty",
+          "まだ投稿はありません。ログインして、最初の投稿をシェアしてみよう！",
+        ),
+      );
+      return;
+    }
+
+    for (const post of communityPosts) {
+      const author = communityProfilesById.get(post.author_id);
+      const authorName = author?.display_name ?? "コミュニティメンバー";
+      const postItem = makeCommunityElement("li", "social-post");
+      const header = makeCommunityElement("header", "social-post-header");
+      const authorRow = makeCommunityElement("div", "social-post-author");
+      const authorCopy = makeCommunityElement("div", "social-post-author-copy");
+      const meta = makeCommunityElement("div", "social-post-meta");
+      const name = makeCommunityElement("strong", "", authorName);
+      const date = document.createElement("time");
+      const message = makeCommunityElement("p", "social-post-body", post.body ?? "");
+      const paths = Array.isArray(post.image_paths) ? post.image_paths : [];
+      const postReactions = communityReactionsByPost.get(String(post.id)) ?? {
+        like_count: 0,
+        liked_by_me: false,
+      };
+      const comments = communityCommentsByPost.get(String(post.id)) ?? [];
+      const mayDelete =
+        communityUser &&
+        (communityUser.id === post.author_id || communityProfile?.is_owner === true);
+
+      authorRow.append(
+        createCommunityAvatar(authorName),
+        authorCopy,
+      );
+      authorCopy.append(name, meta);
+      setCommunityOwnerBadge(meta, author?.is_owner === true);
+      formatCommunityDate(post.created_at, date);
+      date.className = "social-post-date";
+      header.append(authorRow, date);
+
+      if (mayDelete) {
+        const deleteButton = makeCommunityElement("button", "social-post-delete", "削除");
+        deleteButton.type = "button";
+        deleteButton.setAttribute("aria-label", `${authorName}の投稿を削除`);
+        deleteButton.addEventListener("click", () => {
+          void deleteCommunityPost(post, paths);
+        });
+        header.appendChild(deleteButton);
+      }
+
+      postItem.appendChild(header);
+      if (String(post.body ?? "").trim()) postItem.appendChild(message);
+
+      if (paths.length > 0) {
+        const gallery = makeCommunityElement(
+          "div",
+          `social-post-gallery${paths.length === 1 ? " is-single" : ""}`,
+        );
+        paths.slice(0, 4).forEach((path, index) => {
+          const image = document.createElement("img");
+          const { data } = supabaseClient.storage
+            .from(communityPhotoBucket)
+            .getPublicUrl(path);
+          image.src = data.publicUrl;
+          image.alt = `投稿画像 ${index + 1}`;
+          image.loading = "lazy";
+          image.decoding = "async";
+          gallery.appendChild(image);
+        });
+        postItem.appendChild(gallery);
+      }
+
+      const actions = makeCommunityElement("div", "social-post-actions");
+      const likeButton = makeCommunityElement("button", "social-post-like");
+      const likeIcon = makeCommunityElement(
+        "span",
+        "",
+        postReactions.liked_by_me ? "♥" : "♡",
+      );
+      likeIcon.setAttribute("aria-hidden", "true");
+      likeButton.type = "button";
+      likeButton.setAttribute("aria-pressed", String(postReactions.liked_by_me));
+      likeButton.setAttribute(
+        "aria-label",
+        `いいね ${postReactions.like_count ?? 0}`,
+      );
+      likeButton.append(
+        likeIcon,
+        document.createTextNode(` いいね ${postReactions.like_count ?? 0}`),
+      );
+      likeButton.addEventListener("click", () => {
+        void toggleCommunityPostLike(post, likeButton);
+      });
+
+      const commentButton = makeCommunityElement(
+        "button",
+        "social-comment-open",
+        `コメント ${comments.length}`,
+      );
+      commentButton.type = "button";
+      commentButton.addEventListener("click", () => {
+        postItem
+          .querySelector(".social-comment-form textarea, .social-comment-login")
+          ?.focus();
+      });
+      actions.append(likeButton, commentButton);
+      postItem.appendChild(actions);
+
+      const commentArea = makeCommunityElement("section", "social-post-comments");
+      const commentHeading = makeCommunityElement(
+        "h4",
+        "social-comment-heading",
+        comments.length > 0 ? `COMMENTS · ${comments.length}` : "COMMENTS",
+      );
+      const commentList = makeCommunityElement("ol", "social-comment-list");
+      commentArea.append(commentHeading, commentList);
+
+      for (const comment of comments) {
+        const commentProfile = communityProfilesById.get(comment.author_id);
+        const commentName = commentProfile?.display_name ?? "コミュニティメンバー";
+        const commentItem = makeCommunityElement("li", "social-comment");
+        const commentMain = makeCommunityElement("div", "social-comment-main");
+        const commentMeta = makeCommunityElement("div", "social-comment-meta");
+        const commentAuthorName = makeCommunityElement("strong", "", commentName);
+        const commentDate = document.createElement("time");
+        const commentBody = makeCommunityElement(
+          "p",
+          "social-comment-body",
+          comment.body,
+        );
+        const canDeleteComment =
+          communityUser &&
+          (communityUser.id === comment.author_id ||
+            communityProfile?.is_owner === true);
+
+        commentMeta.appendChild(commentAuthorName);
+        setCommunityOwnerBadge(commentMeta, commentProfile?.is_owner === true);
+        formatCommunityDate(comment.created_at, commentDate);
+        commentDate.className = "social-comment-date";
+        commentMeta.appendChild(commentDate);
+        commentMain.append(commentMeta, commentBody);
+        commentItem.append(createCommunityAvatar(commentName), commentMain);
+
+        if (canDeleteComment) {
+          const deleteCommentButton = makeCommunityElement(
+            "button",
+            "social-comment-delete",
+            "削除",
+          );
+          deleteCommentButton.type = "button";
+          deleteCommentButton.setAttribute("aria-label", `${commentName}のコメントを削除`);
+          deleteCommentButton.addEventListener("click", () => {
+            void deleteCommunityComment(comment.id);
+          });
+          commentItem.appendChild(deleteCommentButton);
+        }
+        commentList.appendChild(commentItem);
+      }
+
+      if (communityUser && communityProfile) {
+        const commentForm = makeCommunityElement("form", "social-comment-form");
+        const commentInput = makeCommunityElement("textarea");
+        const commentSubmit = makeCommunityElement(
+          "button",
+          "social-comment-submit",
+          "送信",
+        );
+        const commentStatus = makeCommunityElement("p", "social-community-status");
+        commentInput.name = "comment";
+        commentInput.rows = 1;
+        commentInput.maxLength = 300;
+        commentInput.required = true;
+        commentInput.placeholder = "コメントを書く…";
+        commentInput.setAttribute("aria-label", "コメントを書く");
+        commentStatus.setAttribute("role", "status");
+        commentStatus.setAttribute("aria-live", "polite");
+        commentSubmit.type = "submit";
+        commentForm.append(commentInput, commentSubmit, commentStatus);
+        commentForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const body = commentInput.value.trim().normalize("NFC");
+          const bodyLength = [...body].length;
+          if (bodyLength < 1 || bodyLength > 300) {
+            setCommunityStatus(commentStatus, "コメントは1〜300文字で入力してね。");
+            commentInput.focus();
+            return;
+          }
+          if (Date.now() < communityNextCommentAt) {
+            const seconds = Math.ceil((communityNextCommentAt - Date.now()) / 1000);
+            setCommunityStatus(commentStatus, `連続投稿を防ぐため、あと${seconds}秒待ってね。`);
+            return;
+          }
+
+          commentSubmit.disabled = true;
+          setCommunityStatus(commentStatus, "コメントを送信中…");
+          try {
+            const { error } = await supabaseClient.from("community_comments").insert({
+              post_id: post.id,
+              author_id: communityUser.id,
+              body,
+            });
+            if (error) throw error;
+
+            communityNextCommentAt = Date.now() + 10_000;
+            await loadCommunityFeed(true);
+            setCommunityStatus(communityFeedStatus, "コメントを投稿したよ。");
+          } catch (error) {
+            console.error("Community comment could not be submitted.", error);
+            setCommunityStatus(
+              commentStatus,
+              getCommunityErrorMessage(
+                error,
+                "コメントできませんでした。ログイン状態とSupabase設定を確認してね。",
+              ),
+            );
+            commentSubmit.disabled = false;
+          }
+        });
+        commentArea.appendChild(commentForm);
+      } else {
+        const loginButton = makeCommunityElement(
+          "button",
+          "social-comment-login",
+          "ログインしてコメントする",
+        );
+        loginButton.type = "button";
+        loginButton.addEventListener("click", scrollToCommunityLogin);
+        commentArea.appendChild(loginButton);
+      }
+
+      postItem.appendChild(commentArea);
+      communityPostList.appendChild(postItem);
+    }
+  };
+
+  const getCommunityErrorMessage = (error, fallback) => {
+    const message = String(error?.message ?? "");
+    if (message.includes("30 seconds") || message.includes("30秒")) {
+      return "投稿は30秒ほど間隔をあけてね。";
+    }
+    if (message.includes("10 seconds") || message.includes("10秒")) {
+      return "コメントは10秒ほど間隔をあけてね。";
+    }
+    if (message.toLowerCase().includes("row-level security")) {
+      return "この操作の権限がありません。ログイン状態とSupabase設定を確認してね。";
+    }
+    return fallback;
+  };
+
+  const loadCommunityFeed = async (reset = false) => {
+    if (!supabaseClient) return;
+    if (communityFeedLoading) {
+      if (reset) communityFeedReloadPending = true;
+      return;
+    }
+    communityFeedLoading = true;
+    communityLoadMore.disabled = true;
+    if (reset) {
+      communityPostOffset = 0;
+      communityPosts = [];
+      communityProfilesById.clear();
+      communityReactionsByPost.clear();
+      communityCommentsByPost.clear();
+      communityPostList.replaceChildren(
+        makeCommunityElement("li", "social-feed-status", "投稿を読み込み中…"),
+      );
+    }
+    setCommunityStatus(communityFeedStatus, "");
+
+    try {
+      const { data: page, error: postsError } = await supabaseClient
+        .from("community_posts")
+        .select("id, author_id, body, image_paths, created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(communityPostOffset, communityPostOffset + communityPageSize - 1);
+      if (postsError) throw postsError;
+
+      const newPosts = page ?? [];
+      if (newPosts.length === 0 && communityPosts.length === 0) {
+        communityPosts = [];
+        renderCommunityPosts();
+      } else if (newPosts.length > 0) {
+        const postIds = newPosts.map((post) => post.id);
+        const { data: reactions, error: reactionsError } = await supabaseClient.rpc(
+          "community_post_reactions",
+          { requested_post_ids: postIds },
+        );
+        if (reactionsError) throw reactionsError;
+
+        const { data: comments, error: commentsError } = await supabaseClient
+          .from("community_comments")
+          .select("id, post_id, author_id, body, created_at")
+          .in("post_id", postIds)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true });
+        if (commentsError) throw commentsError;
+
+        const commentRows = comments ?? [];
+        const profileIds = new Set([
+          ...newPosts.map((post) => post.author_id),
+          ...commentRows.map((comment) => comment.author_id),
+        ]);
+        if (profileIds.size > 0) {
+          const { data: profiles, error: profilesError } = await supabaseClient
+            .from("community_profiles")
+            .select("user_id, display_name, is_owner")
+            .in("user_id", [...profileIds]);
+          if (profilesError) throw profilesError;
+          for (const profile of profiles ?? []) {
+            communityProfilesById.set(profile.user_id, profile);
+          }
+        }
+
+        for (const reaction of reactions ?? []) {
+          communityReactionsByPost.set(String(reaction.post_id), reaction);
+        }
+        for (const post of newPosts) {
+          communityCommentsByPost.set(String(post.id), []);
+        }
+        for (const comment of commentRows) {
+          const key = String(comment.post_id);
+          const postComments = communityCommentsByPost.get(key) ?? [];
+          postComments.push(comment);
+          communityCommentsByPost.set(key, postComments);
+        }
+        communityPosts.push(...newPosts);
+        communityPostOffset += newPosts.length;
+        renderCommunityPosts();
+      }
+
+      communityLoadMore.hidden = newPosts.length < communityPageSize;
+      setCommunityStatus(
+        communityFeedStatus,
+        communityPosts.length > 0
+          ? `${communityPosts.length}件の投稿を表示中。`
+          : "まだ投稿はありません。",
+      );
+    } catch (error) {
+      console.error("Community feed could not be loaded.", error);
+      if (reset || communityPosts.length === 0) {
+        communityPostList.replaceChildren(
+          makeCommunityElement(
+            "li",
+            "social-feed-status",
+            "読み込みに失敗しました。Supabaseでsupabase-community.sqlを実行したか確認してね。",
+          ),
+        );
+      }
+      setCommunityStatus(
+        communityFeedStatus,
+        "コミュニティを読み込めませんでした。接続またはSupabase設定を確認してね。",
+      );
+      communityLoadMore.hidden = true;
+    } finally {
+      communityFeedLoading = false;
+      communityLoadMore.disabled = false;
+      if (communityFeedReloadPending) {
+        communityFeedReloadPending = false;
+        void loadCommunityFeed(true);
+      }
+    }
+  };
+
+  const toggleCommunityPostLike = async (post, likeButton) => {
+    if (!communityUser || !communityProfile) {
+      scrollToCommunityLogin();
+      return;
+    }
+    const key = String(post.id);
+    const current = communityReactionsByPost.get(key) ?? {
+      post_id: post.id,
+      like_count: 0,
+      liked_by_me: false,
+    };
+    if (likeButton) likeButton.disabled = true;
+
+    try {
+      const request = current.liked_by_me
+        ? supabaseClient
+            .from("community_post_likes")
+            .delete()
+            .eq("post_id", post.id)
+            .eq("user_id", communityUser.id)
+        : supabaseClient.from("community_post_likes").insert({
+            post_id: post.id,
+            user_id: communityUser.id,
+          });
+      const { error } = await request;
+      if (error) throw error;
+
+      communityReactionsByPost.set(key, {
+        post_id: post.id,
+        like_count: Math.max(
+          0,
+          Number(current.like_count) + (current.liked_by_me ? -1 : 1),
+        ),
+        liked_by_me: !current.liked_by_me,
+      });
+      renderCommunityPosts();
+    } catch (error) {
+      console.error("Community post reaction could not be updated.", error);
+      setCommunityStatus(
+        communityFeedStatus,
+        "いいねできませんでした。ログイン状態とSupabase設定を確認してね。",
+      );
+      if (likeButton) likeButton.disabled = false;
+    }
+  };
+
+  const deleteCommunityPost = async (post, imagePaths) => {
+    if (!window.confirm("この投稿を削除する？この操作は取り消せません。")) return;
+    try {
+      const { error } = await supabaseClient
+        .from("community_posts")
+        .delete()
+        .eq("id", post.id);
+      if (error) throw error;
+
+      await loadCommunityFeed(true);
+      if (imagePaths.length > 0) {
+        const { error: imageError } = await supabaseClient.storage
+          .from(communityPhotoBucket)
+          .remove(imagePaths);
+        if (imageError) {
+          console.error("Deleted community post images could not be removed.", imageError);
+          setCommunityStatus(
+            communityFeedStatus,
+            "投稿は削除したけれど、画像ファイルの整理に失敗しました。オーナーに確認してね。",
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Community post could not be deleted.", error);
+      setCommunityStatus(
+        communityFeedStatus,
+        "投稿を削除できませんでした。ログイン状態と権限を確認してね。",
+      );
+    }
+  };
+
+  const deleteCommunityComment = async (commentId) => {
+    if (!window.confirm("このコメントを削除する？")) return;
+    try {
+      const { error } = await supabaseClient
+        .from("community_comments")
+        .delete()
+        .eq("id", commentId);
+      if (error) throw error;
+      await loadCommunityFeed(true);
+    } catch (error) {
+      console.error("Community comment could not be deleted.", error);
+      setCommunityStatus(
+        communityFeedStatus,
+        "コメントを削除できませんでした。ログイン状態と権限を確認してね。",
+      );
+    }
+  };
+
+  const validateCommunityImages = (files) => {
+    if (files.length > 4) return "写真は1投稿につき4枚までだよ。";
+    if (files.some((file) => !communityImageTypes.has(file.type))) {
+      return "写真はJPEG・PNG・WebP形式にしてね。";
+    }
+    if (files.some((file) => file.size > communityMaxImageBytes)) {
+      return "写真は1枚5MB以下にしてね。";
+    }
+    return "";
+  };
+
+  const clearCommunityImageSelection = () => {
+    for (const url of communityPreviewUrls) URL.revokeObjectURL(url);
+    communityPreviewUrls = [];
+    communityPostImages.value = "";
+    communityImagePreview.replaceChildren();
+    communityImagePreview.hidden = true;
+    communityImageClear.hidden = true;
+    communityImageCount.textContent = "最大4枚";
+  };
+
+  const renderCommunityImagePreview = () => {
+    const files = Array.from(communityPostImages.files ?? []);
+    const validationMessage = validateCommunityImages(files);
+    if (validationMessage) {
+      clearCommunityImageSelection();
+      setCommunityStatus(communityPostStatus, validationMessage);
+      return;
+    }
+
+    for (const url of communityPreviewUrls) URL.revokeObjectURL(url);
+    communityPreviewUrls = [];
+    communityImagePreview.replaceChildren();
+    for (const file of files) {
+      const image = document.createElement("img");
+      const previewUrl = URL.createObjectURL(file);
+      communityPreviewUrls.push(previewUrl);
+      image.src = previewUrl;
+      image.alt = `選択した写真: ${file.name}`;
+      image.loading = "lazy";
+      communityImagePreview.appendChild(image);
+    }
+    communityImagePreview.hidden = files.length === 0;
+    communityImageClear.hidden = files.length === 0;
+    communityImageCount.textContent =
+      files.length === 0 ? "最大4枚" : `${files.length}枚選択中`;
+    if (files.length > 0) setCommunityStatus(communityPostStatus, "");
+  };
+
+  const handleCommunitySession = async (session) => {
+    const nextUser = session?.user ?? null;
+    if (communityAuthReady && nextUser?.id === communityUser?.id) return;
+    communityAuthReady = true;
+    communityUser = nextUser;
+    communityProfile = null;
+
+    if (!communityUser) {
+      communityAuthCard.hidden = false;
+      communityProfileCard.hidden = true;
+      communityPostForm.hidden = true;
+      setCommunityStatus(communityAuthStatus, "");
+      return;
+    }
+
+    communityAuthCard.hidden = true;
+    communityProfileCard.hidden = false;
+    communityPostForm.hidden = true;
+    communityProfileSummary.hidden = true;
+    communityProfileForm.hidden = false;
+    communityProfileEdit.hidden = true;
+    document.querySelector("#community-profile-title").textContent =
+      "はじめてのプロフィール設定";
+    setCommunityStatus(communityProfileStatus, "プロフィールを確認中…");
+
+    const sessionUser = communityUser;
+    const { data: profile, error } = await supabaseClient
+      .from("community_profiles")
+      .select("user_id, display_name, is_owner")
+      .eq("user_id", sessionUser.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (communityUser?.id !== sessionUser.id) return;
+
+    if (!profile) {
+      communityDisplayName.value =
+        String(communityUser.user_metadata?.display_name ?? "").slice(0, 24);
+      setCommunityStatus(communityProfileStatus, "投稿に表示するニックネームを決めてね。メールアドレスは公開されません。");
+      return;
+    }
+
+    communityProfile = profile;
+    communityProfilesById.set(profile.user_id, profile);
+    communityProfileSummary.hidden = false;
+    communityProfileForm.hidden = true;
+    communityProfileEdit.hidden = false;
+    document.querySelector("#community-profile-title").textContent = "ログイン中";
+    communityProfileName.textContent = profile.display_name;
+    communityProfileAvatar.textContent = getCommunityInitial(profile.display_name);
+    communityOwnerBadge.hidden = profile.is_owner !== true;
+    communityComposerName.textContent = profile.display_name;
+    communityComposerAvatar.textContent = getCommunityInitial(profile.display_name);
+    communityPostForm.hidden = false;
+    setCommunityStatus(communityProfileStatus, "");
+  };
+
+  if (!hasSupabaseConfig || !supabaseClient) {
+    setCommunityStatus(
+      communityAuthStatus,
+      "SupabaseのURL・Publishable Keyとコミュニティ設定後に使えます。",
+    );
+    setCommunityStatus(
+      communityFeedStatus,
+      "コミュニティを使うには、Supabaseでsupabase-community.sqlを実行してください。",
+    );
+    communityPostList.replaceChildren(
+      makeCommunityElement(
+        "li",
+        "social-feed-status",
+        "Supabaseの設定後に投稿が表示されます。",
+      ),
+    );
+  } else {
+    communityEmail.disabled = false;
+    communityEmailSubmit.disabled = false;
+    communityDiscordLogin.disabled = false;
+
+    communityEmailForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = communityEmail.value.trim().toLowerCase();
+      if (!email) return;
+      communityEmailSubmit.disabled = true;
+      setCommunityStatus(communityAuthStatus, "ログインリンクをメールに送信中…");
+      try {
+        const redirectTo =
+          `${window.location.origin}${window.location.pathname}#community`;
+        const { error } = await supabaseClient.auth.signInWithOtp({
+          email,
+          options: {
+            emailRedirectTo: redirectTo,
+            shouldCreateUser: true,
+          },
+        });
+        if (error) throw error;
+        setCommunityStatus(
+          communityAuthStatus,
+          "メールを送ったよ。届いたリンクを開いてログインしてね。迷惑メールも確認してみてね。",
+        );
+      } catch (error) {
+        console.error("Community email login link could not be sent.", error);
+        setCommunityStatus(
+          communityAuthStatus,
+          "メールを送れませんでした。メール設定または時間をおいて再度お試しください。",
+        );
+      } finally {
+        communityEmailSubmit.disabled = false;
+      }
+    });
+
+    communityDiscordLogin.addEventListener("click", async () => {
+      communityDiscordLogin.disabled = true;
+      setCommunityStatus(communityAuthStatus, "Discordの認証ページへ移動中…");
+      try {
+        const redirectTo =
+          `${window.location.origin}${window.location.pathname}#community`;
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: "discord",
+          options: { redirectTo },
+        });
+        if (error) throw error;
+      } catch (error) {
+        console.error("Community Discord sign-in could not be started.", error);
+        setCommunityStatus(
+          communityAuthStatus,
+          "Discordログインを開始できませんでした。SupabaseでDiscord Providerを設定したか確認してね。",
+        );
+        communityDiscordLogin.disabled = false;
+      }
+    });
+
+    communityProfileForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!communityUser) return;
+      const displayName = communityDisplayName.value.trim().normalize("NFC");
+      const nameLength = [...displayName].length;
+      if (nameLength < 1 || nameLength > 24) {
+        setCommunityStatus(communityProfileStatus, "ニックネームは1〜24文字で入力してね。");
+        communityDisplayName.focus();
+        return;
+      }
+
+      communityProfileSubmit.disabled = true;
+      setCommunityStatus(communityProfileStatus, "プロフィールを保存中…");
+      try {
+        const { data: profile, error } = await supabaseClient
+          .from("community_profiles")
+          .upsert(
+            { user_id: communityUser.id, display_name: displayName },
+            { onConflict: "user_id" },
+          )
+          .select("user_id, display_name, is_owner")
+          .single();
+        if (error) throw error;
+
+        communityProfile = profile;
+        communityProfilesById.set(profile.user_id, profile);
+        communityProfileSummary.hidden = false;
+        communityProfileForm.hidden = true;
+        communityProfileEdit.hidden = false;
+        document.querySelector("#community-profile-title").textContent = "ログイン中";
+        communityProfileName.textContent = profile.display_name;
+        communityProfileAvatar.textContent = getCommunityInitial(profile.display_name);
+        communityOwnerBadge.hidden = profile.is_owner !== true;
+        communityComposerName.textContent = profile.display_name;
+        communityComposerAvatar.textContent = getCommunityInitial(profile.display_name);
+        communityPostForm.hidden = false;
+        setCommunityStatus(communityProfileStatus, "保存できたよ！");
+        await loadCommunityFeed(true);
+      } catch (error) {
+        console.error("Community profile could not be saved.", error);
+        setCommunityStatus(
+          communityProfileStatus,
+          "プロフィールを保存できませんでした。supabase-community.sqlの実行状態を確認してね。",
+        );
+      } finally {
+        communityProfileSubmit.disabled = false;
+      }
+    });
+
+    communityProfileEdit.addEventListener("click", () => {
+      if (!communityProfile) return;
+      communityDisplayName.value = communityProfile.display_name;
+      communityProfileForm.hidden = false;
+      communityProfileEdit.hidden = true;
+      communityDisplayName.focus();
+    });
+
+    communitySignout.addEventListener("click", async () => {
+      communitySignout.disabled = true;
+      try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+      } catch (error) {
+        console.error("Community sign-out failed.", error);
+        setCommunityStatus(communityProfileStatus, "ログアウトできませんでした。もう一度試してね。");
+      } finally {
+        communitySignout.disabled = false;
+      }
+    });
+
+    communityPostImages.addEventListener("change", renderCommunityImagePreview);
+    communityImageClear.addEventListener("click", clearCommunityImageSelection);
+
+    communityPostForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!communityUser || !communityProfile) {
+        scrollToCommunityLogin();
+        return;
+      }
+
+      const body = communityPostBody.value.trim().normalize("NFC");
+      const bodyLength = [...body].length;
+      const files = Array.from(communityPostImages.files ?? []);
+      const imageValidation = validateCommunityImages(files);
+      if (bodyLength > 500) {
+        setCommunityStatus(communityPostStatus, "投稿は500文字以内で入力してね。");
+        communityPostBody.focus();
+        return;
+      }
+      if (!body && files.length === 0) {
+        setCommunityStatus(communityPostStatus, "文章か写真を入れてね。");
+        communityPostBody.focus();
+        return;
+      }
+      if (imageValidation) {
+        setCommunityStatus(communityPostStatus, imageValidation);
+        return;
+      }
+      if (Date.now() < communityNextPostAt) {
+        const seconds = Math.ceil((communityNextPostAt - Date.now()) / 1000);
+        setCommunityStatus(communityPostStatus, `連続投稿を防ぐため、あと${seconds}秒待ってね。`);
+        return;
+      }
+
+      communityPostSubmit.disabled = true;
+      setCommunityStatus(communityPostStatus, "投稿を準備中…");
+      const uploadedPaths = [];
+      try {
+        for (const file of files) {
+          const extension = communityImageTypes.get(file.type);
+          const uniqueName =
+            window.crypto?.randomUUID?.() ??
+            `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+          const path = `${communityUser.id}/${uniqueName}.${extension}`;
+          const { error } = await supabaseClient.storage
+            .from(communityPhotoBucket)
+            .upload(path, file, {
+              cacheControl: "3600",
+              contentType: file.type,
+              upsert: false,
+            });
+          if (error) throw error;
+          uploadedPaths.push(path);
+        }
+
+        const { error } = await supabaseClient.from("community_posts").insert({
+          author_id: communityUser.id,
+          body,
+          image_paths: uploadedPaths,
+        });
+        if (error) throw error;
+
+        communityNextPostAt = Date.now() + 30_000;
+        communityPostForm.reset();
+        clearCommunityImageSelection();
+        setCommunityStatus(communityPostStatus, "投稿を公開したよ！");
+        await loadCommunityFeed(true);
+      } catch (error) {
+        console.error("Community post could not be submitted.", error);
+        if (uploadedPaths.length > 0) {
+          const { error: cleanupError } = await supabaseClient.storage
+            .from(communityPhotoBucket)
+            .remove(uploadedPaths);
+          if (cleanupError) {
+            console.error("Unattached community images could not be cleaned up.", cleanupError);
+          }
+        }
+        setCommunityStatus(
+          communityPostStatus,
+          getCommunityErrorMessage(
+            error,
+            "投稿できませんでした。接続・ログイン状態・画像形式を確認してね。",
+          ),
+        );
+      } finally {
+        communityPostSubmit.disabled = false;
+      }
+    });
+
+    communityLoadMore.addEventListener("click", () => {
+      void loadCommunityFeed();
+    });
+
+    let communityInitialSessionHandled = false;
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      window.setTimeout(() => {
+        void handleCommunitySession(session)
+          .then(() => {
+            if (communityInitialSessionHandled) {
+              return loadCommunityFeed(true);
+            }
+          })
+          .catch((error) => {
+            console.error("Community login state could not be processed.", error);
+            setCommunityStatus(
+              communityUser ? communityProfileStatus : communityAuthStatus,
+              "ログイン状態を確認できませんでした。ページを再読み込みしてね。",
+            );
+          });
+      }, 0);
+    });
+
+    const initializeSocialCommunity = async () => {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      await handleCommunitySession(data.session);
+      await loadCommunityFeed(true);
+      communityInitialSessionHandled = true;
+    };
+
+    void initializeSocialCommunity().catch((error) => {
+      console.error("Community could not be initialized.", error);
+      setCommunityStatus(
+        communityFeedStatus,
+        "コミュニティを開始できませんでした。Supabase設定を確認してね。",
+      );
+      setCommunityStatus(
+        communityAuthStatus,
+        "ログイン状態を確認できませんでした。ページを再読み込みしてね。",
+      );
+    });
+  }
+}
+
 const guestbookForm = document.querySelector("#guestbook-form");
 const guestbookName = document.querySelector("#guestbook-name");
 const guestbookMessage = document.querySelector("#guestbook-message");
