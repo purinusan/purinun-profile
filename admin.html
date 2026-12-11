@@ -9,8 +9,8 @@
       content="プリーヌくんプロフィールの開発者向け管理画面です。"
     />
     <title>Developer Console | PRINUN</title>
-    <link rel="stylesheet" href="main.css?v=15" />
-    <link rel="stylesheet" href="admin.css?v=2" />
+    <link rel="stylesheet" href="main.css?v=28" />
+    <link rel="stylesheet" href="admin.css?v=3" />
   </head>
   <body class="admin-page">
     <div class="noise" aria-hidden="true"></div>
@@ -24,7 +24,7 @@
         <p class="admin-kicker">PRIVATE CONTROL ROOM</p>
         <h1 class="admin-title" id="admin-title">開発者ダッシュボード</h1>
         <p>
-          プロフィール表示の管理、ゲストブックの整理、開発メモをここで扱えます。
+          プロフィール・広告・コミュニティ・ゲストブックをまとめて管理できます。
         </p>
       </section>
 
@@ -96,9 +96,25 @@
             <span>ログイン有効期限</span>
             <strong id="admin-stat-session">—</strong>
           </article>
+          <article class="admin-stat-card">
+            <span>コミュニティ投稿（最新50件）</span>
+            <strong id="admin-stat-community">—</strong>
+          </article>
+          <article class="admin-stat-card">
+            <span>広告の公開状態</span>
+            <strong id="admin-stat-ad">—</strong>
+          </article>
         </section>
 
-        <section class="admin-panel" aria-labelledby="settings-title">
+        <nav class="admin-quick-nav" aria-label="管理メニュー">
+          <a href="#settings-title">プロフィール</a>
+          <a href="#ad-title">広告</a>
+          <a href="#community-moderation-title">コミュニティ</a>
+          <a href="#moderation-title">ゲストブック</a>
+          <a href="#notes-title">開発メモ</a>
+        </nav>
+
+        <section class="admin-panel" aria-labelledby="settings-title" id="admin-profile-section">
           <div class="admin-panel-heading">
             <div>
               <p class="admin-panel-kicker">PUBLIC PROFILE</p>
@@ -150,6 +166,99 @@
             </button>
             <p class="admin-status" id="admin-settings-status" role="status" aria-live="polite"></p>
           </form>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="ad-title" id="admin-ad-section">
+          <div class="admin-panel-heading">
+            <div>
+              <p class="admin-panel-kicker">PUBLIC PROMOTION</p>
+              <h2 id="ad-title">広告・参加ページを編集</h2>
+            </div>
+            <span class="admin-public-badge">公開される内容</span>
+          </div>
+          <p class="admin-section-description">
+            トップページの広告カードを編集します。画像は公開済みの画像URLまたはサイト内の画像パスを指定してください。
+          </p>
+          <form id="admin-ad-form" class="admin-form admin-ad-form">
+            <label class="admin-checkbox-label" for="admin-ad-enabled">
+              <input id="admin-ad-enabled" name="enabled" type="checkbox" disabled />
+              広告を公開する
+            </label>
+
+            <label for="admin-ad-label">カード上部のラベル</label>
+            <input id="admin-ad-label" name="label" maxlength="60" required disabled />
+
+            <label for="admin-ad-status">募集ステータス</label>
+            <input id="admin-ad-status" name="status" maxlength="24" required disabled />
+
+            <label for="admin-ad-kicker">小見出し</label>
+            <input id="admin-ad-kicker" name="kicker" maxlength="60" required disabled />
+
+            <label for="admin-ad-title">見出し</label>
+            <input id="admin-ad-title" name="title" maxlength="60" required disabled />
+
+            <label for="admin-ad-emphasis">強調する見出し</label>
+            <input id="admin-ad-emphasis" name="emphasis" maxlength="60" required disabled />
+
+            <label for="admin-ad-description">説明文</label>
+            <textarea
+              id="admin-ad-description"
+              name="description"
+              maxlength="200"
+              rows="2"
+              required
+              disabled
+            ></textarea>
+
+            <label for="admin-ad-button">ボタンの文言</label>
+            <input id="admin-ad-button" name="buttonText" maxlength="40" required disabled />
+
+            <label for="admin-ad-link">リンク先URL</label>
+            <input id="admin-ad-link" name="linkUrl" type="url" maxlength="500" required disabled />
+
+            <label for="admin-ad-image">画像URL / サイト内パス</label>
+            <input id="admin-ad-image" name="imageUrl" maxlength="500" disabled />
+
+            <label for="admin-ad-footer-left">フッター左の文言</label>
+            <input id="admin-ad-footer-left" name="footerLeft" maxlength="60" required disabled />
+
+            <label for="admin-ad-footer-right">フッター右の文言</label>
+            <input id="admin-ad-footer-right" name="footerRight" maxlength="60" required disabled />
+
+            <div class="admin-ad-preview" aria-live="polite">
+              <img id="admin-ad-preview-image" alt="" />
+              <div>
+                <strong id="admin-ad-preview-heading">広告プレビュー</strong>
+                <p id="admin-ad-preview-description"></p>
+                <span id="admin-ad-preview-link"></span>
+              </div>
+            </div>
+            <button class="admin-button" id="admin-ad-submit" type="submit" disabled>
+              広告を保存
+            </button>
+            <p class="admin-status" id="admin-ad-status-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="admin-panel" aria-labelledby="community-moderation-title" id="admin-community-section">
+          <div class="admin-panel-heading">
+            <div>
+              <p class="admin-panel-kicker">PUBLIC COMMUNITY</p>
+              <h2 id="community-moderation-title">コミュニティを管理</h2>
+            </div>
+            <button class="admin-button admin-button-secondary" id="admin-community-refresh" type="button" disabled>
+              投稿を更新
+            </button>
+          </div>
+          <p class="admin-section-description">
+            最新50件の投稿・コメントを確認できます。削除するとサイト全体から消え、投稿内の画像も一緒に削除されます。
+          </p>
+          <h3 class="admin-subheading">投稿</h3>
+          <p class="admin-status" id="admin-community-post-status" role="status" aria-live="polite"></p>
+          <ol class="admin-entry-list" id="admin-community-post-list"></ol>
+          <h3 class="admin-subheading">コメント</h3>
+          <p class="admin-status" id="admin-community-comment-status" role="status" aria-live="polite"></p>
+          <ol class="admin-entry-list" id="admin-community-comment-list"></ol>
         </section>
 
         <section class="admin-panel" aria-labelledby="moderation-title">
@@ -207,6 +316,6 @@
 
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0"></script>
-    <script src="admin.js?v=2"></script>
+    <script src="admin.js?v=3"></script>
   </body>
 </html>

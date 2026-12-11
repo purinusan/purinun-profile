@@ -8,7 +8,7 @@
       content="プリーヌくんのプロフィール。ゲーム仲間とつながる公開コミュニティ、SNSリンク、メッセージボードを紹介しています。"
     />
     <title>プリーヌくん | PROFILE</title>
-    <link rel="stylesheet" href="main.css?v=27" />
+    <link rel="stylesheet" href="main.css?v=28" />
   </head>
   <body>
     <div class="noise" aria-hidden="true"></div>
@@ -507,9 +507,10 @@
         </div>
       </section>
 
-      <section class="ad-space section" aria-labelledby="ad-space-title">
+      <section class="ad-space section" id="ad-space" aria-labelledby="ad-space-title">
         <a
           class="ad-board"
+          id="ad-board-link"
           href="https://discord.gg/KJMM3uAW9"
           target="_blank"
           rel="noopener noreferrer"
@@ -517,12 +518,13 @@
         >
           <div class="ad-board-face">
             <div class="ad-board-header">
-              <span>みんなの遊び場 / DISCORD</span>
-              <span class="ad-board-status">募集中</span>
+              <span id="ad-board-label">みんなの遊び場 / DISCORD</span>
+              <span class="ad-board-status" id="ad-board-status">募集中</span>
             </div>
             <div class="ad-board-art is-discord">
               <img
                 class="ad-board-image"
+                id="ad-board-image"
                 src="discord-server.png"
                 alt="Discordサーバー「みんなの遊び場」のロゴ"
                 loading="lazy"
@@ -530,19 +532,20 @@
               />
             </div>
             <div class="ad-board-copy">
-              <p>GAME FRIENDS / OPEN SERVER</p>
+              <p id="ad-board-kicker">GAME FRIENDS / OPEN SERVER</p>
               <h2 id="ad-space-title">
-                <span>ゲーム仲間、募集中！</span>
-                <strong>一緒に遊ぼう</strong>
+                <span id="ad-board-title">ゲーム仲間、募集中！</span>
+                <strong id="ad-board-emphasis">一緒に遊ぼう</strong>
               </h2>
-              <p>ゲームの話もボイスチャットも。気軽に参加してね！</p>
+              <p id="ad-board-description">ゲームの話もボイスチャットも。気軽に参加してね！</p>
             </div>
             <span class="ad-board-join-button">
-              サーバーに参加する <span aria-hidden="true">↗</span>
+              <span id="ad-board-button-text">サーバーに参加する</span>
+              <span aria-hidden="true">↗</span>
             </span>
             <div class="ad-board-footer">
-              <span>VOICE · CHAT · GAME</span>
-              <span>COME PLAY!</span>
+              <span id="ad-board-footer-left">VOICE · CHAT · GAME</span>
+              <span id="ad-board-footer-right">COME PLAY!</span>
             </div>
           </div>
           <div class="ad-board-stand" aria-hidden="true">
@@ -895,6 +898,6 @@
     <div class="secret-toast" id="secret-toast" role="status" aria-live="polite" aria-atomic="true"></div>
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0"></script>
-    <script src="script.js?v=34"></script>
+    <script src="script.js?v=35"></script>
   </body>
 </html>

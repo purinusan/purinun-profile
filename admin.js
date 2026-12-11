@@ -12,6 +12,12 @@ const guestbookStatus = document.querySelector("#admin-guestbook-status");
 const notesForm = document.querySelector("#admin-note-form");
 const notesStatus = document.querySelector("#admin-notes-status");
 const noteList = document.querySelector("#admin-note-list");
+const adForm = document.querySelector("#admin-ad-form");
+const adStatusMessage = document.querySelector("#admin-ad-status-message");
+const communityPostList = document.querySelector("#admin-community-post-list");
+const communityCommentList = document.querySelector("#admin-community-comment-list");
+const communityPostStatus = document.querySelector("#admin-community-post-status");
+const communityCommentStatus = document.querySelector("#admin-community-comment-status");
 const supabaseConfig = window.PURINUN_SUPABASE_CONFIG;
 const supabaseUrl =
   typeof supabaseConfig?.url === "string" ? supabaseConfig.url.trim() : "";
@@ -62,7 +68,7 @@ const describeError = (error) =>
 
 const setAdminControlsEnabled = (enabled) => {
   for (const control of document.querySelectorAll(
-    "#admin-settings-form input, #admin-settings-form textarea, #admin-settings-form select, #admin-settings-form button, #admin-note-form input, #admin-note-form textarea, #admin-note-form button, #admin-refresh, #admin-guestbook-refresh",
+    "#admin-settings-form input, #admin-settings-form textarea, #admin-settings-form select, #admin-settings-form button, #admin-ad-form input, #admin-ad-form textarea, #admin-ad-form button, #admin-note-form input, #admin-note-form textarea, #admin-note-form button, #admin-refresh, #admin-guestbook-refresh, #admin-community-refresh",
   )) {
     control.disabled = !enabled;
   }
@@ -72,6 +78,7 @@ const clearPrivateData = () => {
   authorizedUserId = null;
   dashboard.hidden = true;
   settingsForm.reset();
+  adForm.reset();
   notesForm.reset();
   document.querySelector("#admin-account-email").textContent = "";
   document.querySelector("#admin-account-id").textContent = "";
@@ -79,7 +86,11 @@ const clearPrivateData = () => {
   document.querySelector("#admin-stat-messages").textContent = "—";
   document.querySelector("#admin-stat-notes").textContent = "—";
   document.querySelector("#admin-stat-session").textContent = "—";
+  document.querySelector("#admin-stat-community").textContent = "—";
+  document.querySelector("#admin-stat-ad").textContent = "—";
   guestbookList.replaceChildren();
+  communityPostList.replaceChildren();
+  communityCommentList.replaceChildren();
   noteList.replaceChildren();
   setAdminControlsEnabled(false);
 };
@@ -327,9 +338,249 @@ const loadSettings = async () => {
   return true;
 };
 
+const adFields = [
+  ["label", "ad_label"],
+  ["status", "ad_status"],
+  ["kicker", "ad_kicker"],
+  ["title", "ad_title"],
+  ["emphasis", "ad_emphasis"],
+  ["description", "ad_description"],
+  ["buttonText", "ad_button_text"],
+  ["linkUrl", "ad_link_url"],
+  ["imageUrl", "ad_image_url"],
+  ["footerLeft", "ad_footer_left"],
+  ["footerRight", "ad_footer_right"],
+];
+
+const updateAdPreview = () => {
+  const formData = new FormData(adForm);
+  const heading = [
+    String(formData.get("title") ?? ""),
+    String(formData.get("emphasis") ?? ""),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  document.querySelector("#admin-ad-preview-heading").textContent =
+    heading || "広告プレビュー";
+  document.querySelector("#admin-ad-preview-description").textContent =
+    String(formData.get("description") ?? "");
+  document.querySelector("#admin-ad-preview-link").textContent =
+    String(formData.get("linkUrl") ?? "");
+
+  const image = document.querySelector("#admin-ad-preview-image");
+  const imageUrl = String(formData.get("imageUrl") ?? "").trim();
+  if (!imageUrl) {
+    image.removeAttribute("src");
+    image.hidden = true;
+    return;
+  }
+  try {
+    const parsedUrl = new URL(imageUrl, window.location.href);
+    if (["http:", "https:"].includes(parsedUrl.protocol)) {
+      image.src = parsedUrl.href;
+      image.hidden = false;
+    } else {
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
+  } catch {
+    image.removeAttribute("src");
+    image.hidden = true;
+  }
+};
+
+const loadAdvertisement = async () => {
+  if (!authorizedUserId) return false;
+  const requestingUserId = authorizedUserId;
+  setStatus(adStatusMessage, "広告設定を読み込み中…");
+  const { data, error } = await supabaseClient
+    .from("profile_public_settings")
+    .select(
+      `ad_enabled, ${adFields.map(([, column]) => column).join(", ")}`,
+    )
+    .eq("id", 1)
+    .single();
+  if (authorizedUserId !== requestingUserId) return false;
+  if (error) {
+    console.error("Advertisement settings could not be loaded.", error);
+    setStatus(
+      adStatusMessage,
+      `広告設定を読み込めません。supabase-admin.sql の広告設定SQLを実行してください。${describeError(error)}`,
+      true,
+    );
+    return false;
+  }
+
+  adForm.elements.enabled.checked = Boolean(data.ad_enabled);
+  for (const [field, column] of adFields) {
+    adForm.elements[field].value = String(data[column] ?? "");
+  }
+  document.querySelector("#admin-stat-ad").textContent =
+    data.ad_enabled ? "公開中" : "非公開";
+  updateAdPreview();
+  setStatus(adStatusMessage, "広告設定を読み込みました。");
+  return true;
+};
+
+const renderCommunityEntries = (list, entries, profiles, kind) => {
+  list.replaceChildren();
+  if (entries.length === 0) {
+    const empty = document.createElement("li");
+    empty.textContent = kind === "post" ? "投稿はありません。" : "コメントはありません。";
+    list.appendChild(empty);
+    return;
+  }
+
+  const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  for (const entry of entries) {
+    const item = document.createElement("li");
+    const heading = document.createElement("div");
+    const author = document.createElement("strong");
+    const date = document.createElement("time");
+    const body = document.createElement("p");
+    const removeButton = document.createElement("button");
+    const createdAt = new Date(entry.created_at);
+
+    item.className = "admin-entry";
+    heading.className = "admin-entry-heading";
+    author.textContent = profiles.get(entry.author_id) ?? "メンバー";
+    if (Number.isFinite(createdAt.getTime())) {
+      date.dateTime = createdAt.toISOString();
+      date.textContent = dateFormatter.format(createdAt);
+    } else {
+      date.textContent = "日時不明";
+    }
+    body.textContent =
+      typeof entry.body === "string" && entry.body.trim()
+        ? entry.body
+        : "画像付き投稿";
+    removeButton.type = "button";
+    removeButton.className = "admin-entry-delete";
+    removeButton.textContent = kind === "post" ? "投稿を削除" : "コメントを削除";
+    removeButton.disabled = !authorizedUserId;
+    removeButton.addEventListener("click", async () => {
+      const label = kind === "post" ? "投稿" : "コメント";
+      if (!authorizedUserId || !window.confirm(`この${label}を削除しますか？`)) return;
+      removeButton.disabled = true;
+      setStatus(
+        kind === "post" ? communityPostStatus : communityCommentStatus,
+        `${label}を削除中…`,
+      );
+      try {
+        const table = kind === "post" ? "community_posts" : "community_comments";
+        const { error } = await supabaseClient
+          .from(table)
+          .delete()
+          .eq("id", entry.id);
+        if (error) throw error;
+        if (kind === "post" && entry.image_paths?.length) {
+          const { error: imageError } = await supabaseClient.storage
+            .from("community-post-images")
+            .remove(entry.image_paths);
+          if (imageError) {
+            console.error("Deleted community post images could not be removed.", imageError);
+            await loadCommunityModeration();
+            setStatus(
+              communityPostStatus,
+              `投稿は削除されましたが、画像の削除に失敗しました。${describeError(imageError)}`,
+              true,
+            );
+            return;
+          }
+        }
+        await loadCommunityModeration();
+      } catch (error) {
+        console.error(`Community ${kind} could not be deleted.`, error);
+        setStatus(
+          kind === "post" ? communityPostStatus : communityCommentStatus,
+          formatError(`${label}の削除`, error),
+          true,
+        );
+        removeButton.disabled = false;
+      }
+    });
+
+    heading.append(author, date);
+    item.append(heading, body, removeButton);
+    list.appendChild(item);
+  }
+};
+
+const loadCommunityModeration = async () => {
+  if (!authorizedUserId) return false;
+  const requestingUserId = authorizedUserId;
+  setStatus(communityPostStatus, "投稿を読み込み中…");
+  setStatus(communityCommentStatus, "コメントを読み込み中…");
+
+  try {
+    const [postResult, commentResult] = await Promise.all([
+      supabaseClient
+        .from("community_posts")
+        .select("id, author_id, body, image_paths, created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(50),
+      supabaseClient
+        .from("community_comments")
+        .select("id, author_id, body, created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(50),
+    ]);
+    if (authorizedUserId !== requestingUserId) return false;
+    if (postResult.error) throw postResult.error;
+    if (commentResult.error) throw commentResult.error;
+
+    const posts = postResult.data ?? [];
+    const comments = commentResult.data ?? [];
+    const userIds = [
+      ...new Set([...posts, ...comments].map((entry) => entry.author_id)),
+    ];
+    let profiles = new Map();
+    if (userIds.length > 0) {
+      const { data, error } = await supabaseClient
+        .from("community_profiles")
+        .select("user_id, display_name")
+        .in("user_id", userIds);
+      if (error) throw error;
+      profiles = new Map(
+        (data ?? []).map((profile) => [profile.user_id, profile.display_name]),
+      );
+    }
+    if (authorizedUserId !== requestingUserId) return false;
+
+    renderCommunityEntries(communityPostList, posts, profiles, "post");
+    renderCommunityEntries(communityCommentList, comments, profiles, "comment");
+    document.querySelector("#admin-stat-community").textContent =
+      `${posts.length}${posts.length === 50 ? "+" : ""}`;
+    setStatus(communityPostStatus, `${posts.length}件を表示中（最大50件）。`);
+    setStatus(communityCommentStatus, `${comments.length}件を表示中（最大50件）。`);
+    return true;
+  } catch (error) {
+    console.error("Community content could not be loaded.", error);
+    setStatus(communityPostStatus, formatError("投稿の読み込み", error), true);
+    setStatus(
+      communityCommentStatus,
+      "コミュニティテーブルの権限とSupabase設定を確認してください。",
+      true,
+    );
+    return false;
+  }
+};
+
 const refreshDashboard = async () => {
   if (!authorizedUserId) return;
-  await Promise.all([loadSettings(), loadGuestbook(), loadNotes()]);
+  await Promise.all([
+    loadSettings(),
+    loadAdvertisement(),
+    loadCommunityModeration(),
+    loadGuestbook(),
+    loadNotes(),
+  ]);
 };
 
 const handleAuthSession = async (session) => {
@@ -404,6 +655,10 @@ if (!hasSupabaseConfig) {
     supabaseClient = supabaseSdk.createClient(supabaseUrl, supabaseKey);
     loginEmail.disabled = false;
     loginSubmit.disabled = false;
+    setStatus(
+      authStatus,
+      "招待されたメールアドレスを入力して、ログインリンクを送信してください。",
+    );
 
     supabaseClient.auth.onAuthStateChange((_event, session) => {
       window.setTimeout(() => {
@@ -499,6 +754,86 @@ if (!hasSupabaseConfig) {
       }
     });
 
+    adForm.addEventListener("input", updateAdPreview);
+    adForm.addEventListener("change", updateAdPreview);
+    adForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!authorizedUserId) return;
+
+      const formData = new FormData(adForm);
+      const linkUrl = String(formData.get("linkUrl") ?? "").trim();
+      const imageUrl = String(formData.get("imageUrl") ?? "").trim();
+      let parsedLink;
+      try {
+        parsedLink = new URL(linkUrl);
+      } catch {
+        setStatus(adStatusMessage, "リンク先に有効なURLを入力してください。", true);
+        return;
+      }
+      if (parsedLink.protocol !== "https:") {
+        setStatus(adStatusMessage, "リンク先は https:// から始まるURLにしてください。", true);
+        return;
+      }
+      if (imageUrl) {
+        try {
+          const parsedImage = new URL(imageUrl, window.location.href);
+          if (!["http:", "https:"].includes(parsedImage.protocol)) {
+            throw new Error("Unsupported image URL protocol");
+          }
+        } catch {
+          setStatus(
+            adStatusMessage,
+            "画像には https:// のURL、またはサイト内の相対パスを指定してください。",
+            true,
+          );
+          return;
+        }
+      }
+
+      const values = Object.fromEntries(
+        adFields.map(([field, column]) => [
+          column,
+          String(formData.get(field) ?? "").trim(),
+        ]),
+      );
+      const requestUserId = authorizedUserId;
+      const submit = document.querySelector("#admin-ad-submit");
+      submit.disabled = true;
+      setStatus(adStatusMessage, "広告を保存中…");
+      try {
+        const { error } = await supabaseClient
+          .from("profile_public_settings")
+          .update({
+            ad_enabled: Boolean(formData.get("enabled")),
+            ...values,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", 1)
+          .select("id")
+          .single();
+        if (error) throw error;
+        if (authorizedUserId !== requestUserId) return;
+        const reloaded = await loadAdvertisement();
+        if (authorizedUserId !== requestUserId) return;
+        if (reloaded) {
+          setStatus(adStatusMessage, "広告を保存しました。公開ページを再読み込みすると反映されます。");
+        } else {
+          setStatus(
+            adStatusMessage,
+            `広告は保存されましたが、再読み込みできませんでした。${adStatusMessage.textContent}`,
+            true,
+          );
+        }
+      } catch (error) {
+        console.error("Advertisement settings could not be saved.", error);
+        if (authorizedUserId === requestUserId) {
+          setStatus(adStatusMessage, formatError("広告の保存", error), true);
+        }
+      } finally {
+        if (authorizedUserId === requestUserId) submit.disabled = false;
+      }
+    });
+
     notesForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!authorizedUserId) return;
@@ -548,6 +883,11 @@ if (!hasSupabaseConfig) {
       .querySelector("#admin-guestbook-refresh")
       .addEventListener("click", () => {
         void loadGuestbook();
+      });
+    document
+      .querySelector("#admin-community-refresh")
+      .addEventListener("click", () => {
+        void loadCommunityModeration();
       });
     document.querySelector("#admin-signout").addEventListener("click", async () => {
       const button = document.querySelector("#admin-signout");

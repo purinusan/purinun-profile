@@ -1541,6 +1541,62 @@ const loadPublicProfileSettings = async () => {
         }
       }
     }
+
+    try {
+      const { data: ad, error: adError } = await supabaseClient
+        .from("profile_public_settings")
+        .select(
+          "ad_enabled, ad_label, ad_status, ad_kicker, ad_title, ad_emphasis, ad_description, ad_button_text, ad_link_url, ad_image_url, ad_footer_left, ad_footer_right",
+        )
+        .eq("id", 1)
+        .maybeSingle();
+      if (adError) throw adError;
+      if (!ad) return;
+
+      const adSpace = document.querySelector("#ad-space");
+      const adLink = document.querySelector("#ad-board-link");
+      const setAdText = (selector, value) => {
+        const element = document.querySelector(selector);
+        if (element && typeof value === "string") element.textContent = value;
+      };
+      if (adSpace) adSpace.hidden = ad.ad_enabled === false;
+      setAdText("#ad-board-label", ad.ad_label);
+      setAdText("#ad-board-status", ad.ad_status);
+      setAdText("#ad-board-kicker", ad.ad_kicker);
+      setAdText("#ad-board-title", ad.ad_title);
+      setAdText("#ad-board-emphasis", ad.ad_emphasis);
+      setAdText("#ad-board-description", ad.ad_description);
+      setAdText("#ad-board-button-text", ad.ad_button_text);
+      setAdText("#ad-board-footer-left", ad.ad_footer_left);
+      setAdText("#ad-board-footer-right", ad.ad_footer_right);
+
+      if (typeof ad.ad_link_url === "string" && adLink) {
+        const linkUrl = new URL(ad.ad_link_url, window.location.href);
+        if (["http:", "https:"].includes(linkUrl.protocol)) {
+          adLink.href = linkUrl.href;
+          adLink.setAttribute(
+            "aria-label",
+            `${ad.ad_button_text}（新しいタブで開きます）`,
+          );
+        }
+      }
+
+      const image = document.querySelector("#ad-board-image");
+      if (typeof ad.ad_image_url === "string" && !ad.ad_image_url.trim()) {
+        if (image) image.hidden = true;
+      } else if (typeof ad.ad_image_url === "string") {
+        const imageUrl = new URL(ad.ad_image_url, window.location.href);
+        if (["http:", "https:"].includes(imageUrl.protocol)) {
+          if (image) {
+            image.src = imageUrl.href;
+            image.alt = ad.ad_label;
+            image.hidden = false;
+          }
+        }
+      }
+    } catch (adError) {
+      console.error("Public advertisement settings could not be loaded.", adError);
+    }
   } catch (error) {
     console.error("Public profile settings could not be loaded.", error);
   }

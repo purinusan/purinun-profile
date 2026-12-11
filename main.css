@@ -1744,6 +1744,10 @@ h1 > span {
     var(--paper);
 }
 
+.ad-space[hidden] {
+  display: none !important;
+}
+
 .ad-space::before {
   position: absolute;
   inset: 0;
@@ -1863,6 +1867,10 @@ h1 > span {
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
+}
+
+.ad-board-image[hidden] {
+  display: none !important;
 }
 
 .ad-board-ad-mark {
