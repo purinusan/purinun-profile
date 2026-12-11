@@ -1555,6 +1555,7 @@ const guestbookWebsite = document.querySelector("#guestbook-website");
 const guestbookSubmit = document.querySelector("#guestbook-submit");
 const guestbookStatus = document.querySelector("#guestbook-status");
 const guestbookList = document.querySelector("#guestbook-list");
+const guestbookCount = document.querySelector("#guestbook-count");
 
 if (
   guestbookForm &&
@@ -1571,8 +1572,25 @@ if (
     guestbookSubmit.disabled = disabled;
   };
 
-  const renderGuestbookEntries = (entries) => {
+  const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+  let nextGuestbookPostAt = 0;
+
+  const formatGuestbookDate = (createdAtValue, dateElement) => {
+    const createdAt = new Date(createdAtValue);
+    if (!Number.isFinite(createdAt.getTime())) return;
+    dateElement.dateTime = createdAt.toISOString();
+    dateElement.textContent = dateFormatter.format(createdAt);
+  };
+
+  const renderGuestbookEntries = (entries, replies) => {
     guestbookList.replaceChildren();
+    if (guestbookCount) {
+      guestbookCount.textContent = `${entries.length} POSTS`;
+    }
 
     if (entries.length === 0) {
       const emptyState = document.createElement("li");
@@ -1582,35 +1600,186 @@ if (
       return;
     }
 
-    const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    const repliesByMessage = new Map();
+    for (const reply of replies) {
+      const key = String(reply.message_id);
+      const messageReplies = repliesByMessage.get(key) ?? [];
+      messageReplies.push(reply);
+      repliesByMessage.set(key, messageReplies);
+    }
 
     for (const entry of entries) {
       const item = document.createElement("li");
       const header = document.createElement("div");
+      const author = document.createElement("div");
+      const avatar = document.createElement("span");
       const name = document.createElement("strong");
       const date = document.createElement("time");
       const message = document.createElement("p");
-      const createdAt = new Date(entry.created_at);
+      const footer = document.createElement("div");
+      const replyButton = document.createElement("button");
+      const entryReplies = repliesByMessage.get(String(entry.id)) ?? [];
+      const replyList = document.createElement("ol");
+      const replyForm = document.createElement("form");
 
       item.className = "guestbook-entry";
       header.className = "guestbook-entry-header";
+      author.className = "guestbook-entry-author";
+      avatar.className = "guestbook-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = [...String(entry.name ?? "").trim()][0]?.toUpperCase() ?? "?";
       name.className = "guestbook-entry-name";
       name.textContent = String(entry.name ?? "");
       date.className = "guestbook-entry-date";
       message.className = "guestbook-entry-message";
       message.textContent = String(entry.message ?? "");
+      footer.className = "guestbook-entry-footer";
+      replyButton.className = "guestbook-reply-toggle";
+      replyButton.type = "button";
+      replyButton.setAttribute("aria-expanded", "false");
+      replyButton.textContent =
+        entryReplies.length > 0
+          ? `↩ 返信 ${entryReplies.length}`
+          : "↩ 返信";
+      replyList.className = "guestbook-replies";
+      replyForm.className = "guestbook-reply-form";
+      replyForm.hidden = true;
 
-      if (Number.isFinite(createdAt.getTime())) {
-        date.dateTime = createdAt.toISOString();
-        date.textContent = dateFormatter.format(createdAt);
+      formatGuestbookDate(entry.created_at, date);
+      author.append(avatar, name);
+      header.append(author, date);
+
+      for (const reply of entryReplies) {
+        const replyItem = document.createElement("li");
+        const replyHeader = document.createElement("div");
+        const replyAuthor = document.createElement("div");
+        const replyAvatar = document.createElement("span");
+        const replyName = document.createElement("strong");
+        const replyDate = document.createElement("time");
+        const replyMessage = document.createElement("p");
+
+        replyItem.className = "guestbook-reply";
+        replyHeader.className = "guestbook-entry-header";
+        replyAuthor.className = "guestbook-entry-author";
+        replyAvatar.className = "guestbook-avatar guestbook-avatar-reply";
+        replyAvatar.setAttribute("aria-hidden", "true");
+        replyAvatar.textContent =
+          [...String(reply.name ?? "").trim()][0]?.toUpperCase() ?? "?";
+        replyName.className = "guestbook-entry-name";
+        replyName.textContent = String(reply.name ?? "");
+        replyDate.className = "guestbook-entry-date";
+        replyMessage.className = "guestbook-entry-message";
+        replyMessage.textContent = String(reply.message ?? "");
+
+        formatGuestbookDate(reply.created_at, replyDate);
+        replyAuthor.append(replyAvatar, replyName);
+        replyHeader.append(replyAuthor, replyDate);
+        replyItem.append(replyHeader, replyMessage);
+        replyList.appendChild(replyItem);
       }
 
-      header.append(name, date);
-      item.append(header, message);
+      const replyNameLabel = document.createElement("label");
+      const replyNameInput = document.createElement("input");
+      const replyMessageLabel = document.createElement("label");
+      const replyMessageInput = document.createElement("textarea");
+      const replyStatus = document.createElement("p");
+      const replySubmit = document.createElement("button");
+      const replyFormId = `guestbook-reply-${entry.id}`;
+
+      replyNameLabel.htmlFor = `${replyFormId}-name`;
+      replyNameLabel.textContent = "ニックネーム";
+      replyNameInput.id = `${replyFormId}-name`;
+      replyNameInput.name = "name";
+      replyNameInput.type = "text";
+      replyNameInput.maxLength = 24;
+      replyNameInput.autocomplete = "nickname";
+      replyNameInput.placeholder = "なまえ";
+      replyNameInput.required = true;
+      replyNameInput.value = guestbookName.value.trim();
+
+      replyMessageLabel.htmlFor = `${replyFormId}-message`;
+      replyMessageLabel.textContent = "返信";
+      replyMessageInput.id = `${replyFormId}-message`;
+      replyMessageInput.name = "message";
+      replyMessageInput.maxLength = 180;
+      replyMessageInput.rows = 2;
+      replyMessageInput.placeholder = "返信を書こう…";
+      replyMessageInput.required = true;
+
+      replyStatus.className = "guestbook-reply-status";
+      replyStatus.setAttribute("role", "status");
+      replyStatus.setAttribute("aria-live", "polite");
+      replySubmit.className = "guestbook-reply-submit";
+      replySubmit.type = "submit";
+      replySubmit.textContent = "返信する";
+
+      replyForm.append(
+        replyNameLabel,
+        replyNameInput,
+        replyMessageLabel,
+        replyMessageInput,
+        replySubmit,
+        replyStatus,
+      );
+      footer.appendChild(replyButton);
+      item.append(header, message, footer, replyList, replyForm);
+
+      replyButton.addEventListener("click", () => {
+        const isOpen = !replyForm.hidden;
+        replyForm.hidden = isOpen;
+        replyButton.setAttribute("aria-expanded", String(!isOpen));
+        if (!isOpen) replyNameInput.focus();
+      });
+
+      replyForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const replyName = replyNameInput.value.trim();
+        const replyMessage = replyMessageInput.value.trim();
+        const replyNameLength = [...replyName].length;
+        const replyMessageLength = [...replyMessage].length;
+
+        if (replyNameLength < 1 || replyNameLength > 24) {
+          replyStatus.textContent = "ニックネームは1〜24文字で入力してね。";
+          replyNameInput.focus();
+          return;
+        }
+        if (replyMessageLength < 1 || replyMessageLength > 180) {
+          replyStatus.textContent = "返信は1〜180文字で入力してね。";
+          replyMessageInput.focus();
+          return;
+        }
+        if (Date.now() < nextGuestbookPostAt) {
+          const remainingSeconds = Math.ceil(
+            (nextGuestbookPostAt - Date.now()) / 1000,
+          );
+          replyStatus.textContent =
+            `連続投稿を防ぐため、あと${remainingSeconds}秒待ってね。`;
+          return;
+        }
+
+        replySubmit.disabled = true;
+        replyStatus.textContent = "返信を送信中…";
+        try {
+          const { error } = await supabaseClient
+            .from("guestbook_replies")
+            .insert({
+              message_id: entry.id,
+              name: replyName,
+              message: replyMessage,
+            });
+          if (error) throw error;
+
+          nextGuestbookPostAt = Date.now() + 30_000;
+          await loadGuestbookEntries();
+          guestbookStatus.textContent = "返信できたよ！";
+        } catch (error) {
+          console.error("Guestbook reply could not be submitted.", error);
+          replyStatus.textContent =
+            "返信できませんでした。返信用テーブルの設定を確認してください。";
+          replySubmit.disabled = false;
+        }
+      });
+
       guestbookList.appendChild(item);
     }
   };
@@ -1619,20 +1788,40 @@ if (
     guestbookStatus.textContent = "メッセージを読み込み中…";
 
     try {
-      const { data, error } = await supabaseClient
+      const { data: entries, error: entriesError } = await supabaseClient
         .from("guestbook_messages")
         .select("id, name, message, created_at")
         .order("created_at", { ascending: false })
         .limit(20);
 
-      if (error) throw error;
+      if (entriesError) throw entriesError;
 
-      renderGuestbookEntries(data ?? []);
-      guestbookStatus.textContent = "新しいメッセージを20件まで表示中。";
+      const guestbookEntries = entries ?? [];
+      let guestbookReplies = [];
+      let replyLoadFailed = false;
+      if (guestbookEntries.length > 0) {
+        const { data: replies, error: repliesError } = await supabaseClient
+          .from("guestbook_replies")
+          .select("id, message_id, name, message, created_at")
+          .in("message_id", guestbookEntries.map((entry) => entry.id))
+          .order("created_at", { ascending: true });
+
+        if (repliesError) {
+          console.error("Guestbook replies could not be loaded.", repliesError);
+          replyLoadFailed = true;
+        } else {
+          guestbookReplies = replies ?? [];
+        }
+      }
+
+      renderGuestbookEntries(guestbookEntries, guestbookReplies);
+      guestbookStatus.textContent = replyLoadFailed
+        ? "投稿は表示中です。返信機能の設定（supabase-guestbook.sql）か接続を確認してください。"
+        : "新しいメッセージを20件まで表示中。";
     } catch (error) {
       console.error("Guestbook messages could not be loaded.", error);
       guestbookStatus.textContent =
-        "読み込みに失敗しました。Supabaseのテーブル設定を確認してください。";
+        "読み込みに失敗しました。supabase-guestbook.sqlをSupabaseで実行したか確認してください。";
     }
   };
 
@@ -1653,7 +1842,6 @@ if (
     setGuestbookFieldsDisabled(false);
     void loadGuestbookEntries();
 
-    let nextGuestbookPostAt = 0;
     guestbookForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (guestbookWebsite.value.trim()) return;

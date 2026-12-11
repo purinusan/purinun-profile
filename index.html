@@ -8,7 +8,7 @@
       content="プリーヌくんのプロフィールページ。好きなものや遊んでいるゲーム、SNSリンク、メッセージボードを紹介しています。"
     />
     <title>プリーヌくん | PROFILE</title>
-    <link rel="stylesheet" href="main.css?v=20" />
+    <link rel="stylesheet" href="main.css?v=21" />
   </head>
   <body>
     <div class="noise" aria-hidden="true"></div>
@@ -449,8 +449,8 @@
           </form>
           <div class="guestbook-board" aria-label="みんなのメッセージ">
             <div class="guestbook-board-header">
-              <span>VISITOR NOTES</span>
-              <span>NEWEST FIRST</span>
+              <span><i aria-hidden="true"></i> COMMUNITY FEED</span>
+              <span id="guestbook-count">NEWEST FIRST</span>
             </div>
             <ol class="guestbook-list" id="guestbook-list" aria-live="polite">
               <li class="guestbook-empty">Supabase設定後にメッセージが表示されるよ。</li>
@@ -695,6 +695,6 @@
     <div class="secret-toast" id="secret-toast" role="status" aria-live="polite" aria-atomic="true"></div>
     <script src="supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.91.0"></script>
-    <script src="script.js?v=32"></script>
+    <script src="script.js?v=33"></script>
   </body>
 </html>

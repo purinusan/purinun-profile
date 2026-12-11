@@ -1955,18 +1955,19 @@ h1 > span {
 
 .guestbook-layout {
   display: grid;
-  grid-template-columns: minmax(260px, 0.75fr) minmax(0, 1.25fr);
-  gap: 28px;
+  grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.28fr);
+  gap: 24px;
   align-items: start;
 }
 
 .guestbook-form {
   display: grid;
-  gap: 9px;
-  border: 2px solid var(--ink);
-  padding: 20px;
-  background: var(--yellow);
-  box-shadow: 6px 6px 0 var(--ink);
+  gap: 10px;
+  border: 1px solid rgba(23, 40, 59, 0.12);
+  border-radius: 18px;
+  padding: 22px;
+  background: linear-gradient(145deg, #fff5c9, #fffaf0);
+  box-shadow: 0 12px 30px rgba(23, 40, 59, 0.1);
 }
 
 .guestbook-form > label:not(.guestbook-honeypot) {
@@ -1977,8 +1978,8 @@ h1 > span {
 .guestbook-form input:not([type="hidden"]),
 .guestbook-form textarea {
   width: 100%;
-  border: 2px solid var(--ink);
-  border-radius: 0;
+  border: 1px solid rgba(23, 40, 59, 0.2);
+  border-radius: 11px;
   padding: 10px 12px;
   background: var(--white);
   color: var(--ink);
@@ -1993,7 +1994,9 @@ h1 > span {
 
 .guestbook-form input:focus-visible,
 .guestbook-form textarea:focus-visible,
-.guestbook-form select:focus-visible {
+.guestbook-form select:focus-visible,
+.guestbook-reply-form input:focus-visible,
+.guestbook-reply-form textarea:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
@@ -2015,10 +2018,11 @@ h1 > span {
 
 .guestbook-submit {
   min-height: 42px;
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 11px;
   padding: 8px 12px;
-  background: var(--cyan);
-  box-shadow: 3px 3px 0 var(--ink);
+  background: linear-gradient(110deg, var(--cyan), #b9ecf4);
+  box-shadow: 0 5px 0 rgba(23, 40, 59, 0.17);
   color: var(--ink);
   cursor: pointer;
   font: inherit;
@@ -2029,8 +2033,8 @@ h1 > span {
 
 .guestbook-submit:hover:not(:disabled),
 .guestbook-submit:focus-visible:not(:disabled) {
-  box-shadow: 0 0 0 var(--ink);
-  transform: translate(3px, 3px);
+  box-shadow: 0 2px 0 rgba(23, 40, 59, 0.17);
+  transform: translateY(3px);
 }
 
 .guestbook-submit:disabled {
@@ -2040,77 +2044,221 @@ h1 > span {
 
 .guestbook-board {
   min-height: 240px;
-  border: 2px solid var(--ink);
-  padding: 16px;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent 42px,
-      rgba(104, 127, 211, 0.14) 43px,
-      transparent 44px
-    ),
-    var(--white);
-  box-shadow: 6px 6px 0 var(--cyan);
+  border: 1px solid rgba(23, 40, 59, 0.1);
+  border-radius: 20px;
+  padding: 20px;
+  background: linear-gradient(160deg, #ffffff, #f8fbff);
+  box-shadow: 0 14px 36px rgba(23, 40, 59, 0.1);
 }
 
 .guestbook-board-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 2px dashed var(--ink);
-  padding-bottom: 9px;
-  font-family: "Patrick Hand", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  border-bottom: 1px solid rgba(23, 40, 59, 0.1);
+  padding-bottom: 13px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.guestbook-board-header span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guestbook-board-header i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #64c99a;
+  box-shadow: 0 0 0 4px rgba(100, 201, 154, 0.16);
 }
 
 .guestbook-board-header span:last-child {
-  color: #215d78;
+  color: rgba(23, 40, 59, 0.58);
 }
 
 .guestbook-list {
   display: grid;
-  gap: 12px;
-  margin: 12px 0 0;
+  gap: 14px;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .guestbook-entry {
-  border-left: 3px solid var(--pink);
-  padding: 4px 8px;
-}
-
-.guestbook-entry:nth-child(even) {
-  border-left-color: var(--cyan);
+  min-width: 0;
+  border: 1px solid rgba(104, 127, 211, 0.16);
+  border-radius: 15px;
+  padding: 14px;
+  background: var(--white);
+  box-shadow: 0 4px 14px rgba(23, 40, 59, 0.045);
 }
 
 .guestbook-entry-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 10px;
+}
+
+.guestbook-entry-author {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.guestbook-avatar {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffd8e6, #ffeab0);
+  color: #713e5b;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.guestbook-avatar-reply {
+  flex-basis: 27px;
+  width: 27px;
+  height: 27px;
+  background: linear-gradient(145deg, #c8eff4, #d9e3ff);
+  color: #31546c;
+  font-size: 11px;
 }
 
 .guestbook-entry-name {
   font-size: 12px;
   font-weight: 900;
+  overflow-wrap: anywhere;
 }
 
 .guestbook-entry-date {
   color: rgba(23, 40, 59, 0.65);
   font-size: 9px;
+  white-space: nowrap;
 }
 
 .guestbook-entry-message {
-  margin: 4px 0 0;
+  margin: 10px 0 0;
   font-size: 12px;
   line-height: 1.6;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.guestbook-entry-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.guestbook-reply-toggle {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #f0f4ff;
+  color: #405c9d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.guestbook-reply-toggle:hover,
+.guestbook-reply-toggle:focus-visible {
+  background: #e3eaff;
+}
+
+.guestbook-replies {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0 16px;
+  padding: 0 0 0 12px;
+  border-left: 2px solid #e8edfa;
+  list-style: none;
+}
+
+.guestbook-replies:empty {
+  display: none;
+}
+
+.guestbook-reply {
+  min-width: 0;
+  border-radius: 10px;
+  padding: 10px;
+  background: #f7f9ff;
+}
+
+.guestbook-reply .guestbook-entry-message {
+  margin-top: 7px;
+}
+
+.guestbook-reply-form {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  border-radius: 12px;
+  padding: 12px;
+  background: #f4f7ff;
+}
+
+.guestbook-reply-form[hidden] {
+  display: none;
+}
+
+.guestbook-reply-form label {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.guestbook-reply-form input,
+.guestbook-reply-form textarea {
+  width: 100%;
+  border: 1px solid rgba(23, 40, 59, 0.18);
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.guestbook-reply-form textarea {
+  min-height: 58px;
+  resize: vertical;
+}
+
+.guestbook-reply-submit {
+  justify-self: end;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--blue);
+  color: var(--white);
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.guestbook-reply-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.guestbook-reply-status {
+  margin: 0;
+  color: #9c3d52;
+  font-size: 10px;
 }
 
 .guestbook-empty {
